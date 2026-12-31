@@ -10,7 +10,7 @@ export type Odds = 1 | 2 | 3
 export interface Item {
   id: string
   name: string
-  /** Built-in icon name, or `custom:<id>` for a drawing stored on this device. */
+  /** Name of a drawing in public/icons. */
   icon: string
   kind: Kind
   odds: Odds
@@ -20,7 +20,7 @@ export interface Item {
   regions: Region[]
   /** 'needs' only fits when there is snow; 'avoids' only fits when there isn't. */
   snow?: 'needs' | 'avoids'
-  /** Set for items the family (or AI) added. */
+  /** Set for items the family added. */
   custom?: boolean
   /** Place an item was made for, so it is suggested there again. */
   madeFor?: string

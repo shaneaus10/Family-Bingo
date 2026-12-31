@@ -5,17 +5,14 @@ import { HABITATS, PLACES, REGIONS } from '../data/places'
 import {
   balancedPick, bonusPick, findPlace, fits, itemsFromTrip, layout, likelySnow, newId, norm, rank, seasonOf, SEASON_LABEL, SQUARES, toCell, today, tripLabel,
 } from '../lib/game'
-import { matchIcons } from '../lib/icons'
-import { askIdeas, CodeNeeded } from '../lib/ai'
 import { Ink, TopBar } from '../components/ui'
-import { drawAndKeep, NewSquare } from '../components/NewSquare'
-import { FamilyCode } from '../components/FamilyCode'
+import { NewSquare } from '../components/NewSquare'
 
 type Step = 'where' | 'reuse' | 'squares'
 
 export function Setup() {
   const app = useApp()
-  const { trips, library, custom, ai, go, putTrip, putItem } = app
+  const { trips, library, go, putTrip } = app
   const [step, setStep] = useState<Step>('where')
 
   // Where and when
@@ -41,10 +38,6 @@ export function Setup() {
   const [bonus, setBonus] = useState<Bonus[]>([])
   const [query, setQuery] = useState('')
   const [making, setMaking] = useState(false)
-  const [aiNote, setAiNote] = useState('')
-  const [aiBusy, setAiBusy] = useState(false)
-  const [aiError, setAiError] = useState('')
-  const [askCode, setAskCode] = useState(false)
 
   const suggestions = useMemo(() => {
     const seen = new Set<string>()
@@ -68,33 +61,6 @@ export function Setup() {
   const add = (i: Item) => {
     if (picked.length >= SQUARES || picked.some((x) => x.id === i.id)) return
     setPicked((p) => [...p, i]); setBench((b) => b.filter((x) => x.id !== i.id))
-  }
-
-  const getIdeas = async () => {
-    setAiBusy(true); setAiError(''); setAiNote(`Thinking about ${c.place}…`)
-    try {
-      const ideas = await askIdeas(c, [...picked, ...bench].map((i) => i.name).slice(0, 80))
-      const fresh = ideas.filter((x) => !library.some((i) => norm(i.name) === norm(x.name)))
-      let made = 0
-      for (const [n, idea] of fresh.entries()) {
-        let icon = matchIcons(idea.name, custom)[0]
-        if (ai.drawings) {
-          setAiNote(`Drawing ${idea.name} (${n + 1} of ${fresh.length})…`)
-          // A failed drawing shouldn't lose the idea; the closest library drawing stands in.
-          try { icon = await drawAndKeep(idea.name) } catch (e) { if (e instanceof CodeNeeded) throw e; if (!icon) setAiError((e as Error).message) }
-        }
-        const item: Item = {
-          id: `ai-${newId()}`, name: idea.name, icon: icon ?? 'binoculars', kind: idea.kind, odds: idea.odds,
-          habitats: [], seasons: [c.season], regions: [], snow: c.snow ? undefined : 'avoids', custom: true, madeFor: c.place,
-        }
-        putItem(item); setBench((b) => [item, ...b]); made++
-      }
-      setAiNote(made ? `${made} new ideas are first in the list below, and saved to your squares.` : 'No new ideas this time. You already have the good ones.')
-    } catch (e) {
-      setAiNote('')
-      if (e instanceof CodeNeeded) setAskCode(true); else setAiError((e as Error).message)
-    }
-    setAiBusy(false)
   }
 
   const create = () => {
@@ -188,9 +154,6 @@ export function Setup() {
       ))}{Array.from({ length: left }, (_, n) => <span key={n} className="empty" />)}</div>
 
       <h2>{left ? `Add ${left} more` : 'More ideas'}</h2>
-      {ai.ideas && <button className="btn quietbtn" disabled={aiBusy} onClick={getIdeas}>{aiBusy ? aiNote : `Ask AI for ${c.place} ideas`}</button>}
-      {!aiBusy && aiNote && <p className="note" role="status">{aiNote}</p>}
-      {aiError && <p className="error" role="alert">{aiError}</p>}
       <input type="search" aria-label="Search all squares" placeholder="Search all squares" value={query} onChange={(e) => setQuery(e.target.value)} />
       {!left && <p className="note">The board is full. Take one off to make room.</p>}
       <div className="picks">{shown.map((i) => <button key={i.id} disabled={!left} onClick={() => add(i)} aria-label={`Add ${i.name}`}><Ink icon={i.icon} /><span>{i.name}</span>{i.odds === 3 && <em>Rare</em>}</button>)}</div>
@@ -201,12 +164,11 @@ export function Setup() {
       <p className="quiet">Extra rare things to watch for. Change any of them.</p>
       <div className="bonusedit">{bonus.map((b, n) => <input key={n} value={b.name} maxLength={18} aria-label={`Bonus find ${n + 1}`} placeholder="Write in later" onChange={(e) => setBonus((all) => all.map((x, k) => (k === n ? { name: e.target.value } : x)))} />)}</div>
 
-      <div className="dock"><button className="btn big" disabled={left > 0 || aiBusy} onClick={create}>{left ? `Choose ${left} more` : 'Shuffle and play'}</button></div>
+      <div className="dock"><button className="btn big" disabled={left > 0} onClick={create}>{left ? `Choose ${left} more` : 'Shuffle and play'}</button></div>
       {making && <NewSquare start={query} onClose={() => setMaking(false)} onSave={(i) => {
         setMaking(false); setQuery('')
         if (picked.length < SQUARES) add(i); else setBench((b) => [i, ...b.filter((x) => x.id !== i.id)])
       }} />}
-      {askCode && <FamilyCode onClose={() => setAskCode(false)} onSaved={() => { setAskCode(false); void getIdeas() }} />}
     </main>
   )
 }

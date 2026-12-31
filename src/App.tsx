@@ -2,8 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Item, Trip } from './lib/types'
 import * as db from './lib/db'
 import { CATALOG } from './lib/game'
-import { rememberIcon } from './lib/icons'
-import { aiStatus, OFF } from './lib/ai'
+import { refreshResult } from './lib/update'
 import { AppContext, type AppState } from './lib/context'
 import { Home } from './screens/Home'
 import { Setup } from './screens/Setup'
@@ -18,13 +17,12 @@ export function App() {
   const [view, setView] = useState<View>({ at: 'home' })
   const [trips, setTrips] = useState<Trip[]>([])
   const [custom, setCustom] = useState<Item[]>([])
-  const [ai, setAi] = useState(OFF)
   const [ready, setReady] = useState(false)
   const [problem, setProblem] = useState('')
+  const [notice, setNotice] = useState(refreshResult)
 
   const reload = useCallback(async () => {
-    const [t, i, ic] = await Promise.all([db.loadTrips(), db.loadItems(), db.loadIcons()])
-    ic.forEach((x) => rememberIcon(x.id, x.data))
+    const [t, i] = await Promise.all([db.loadTrips(), db.loadItems()])
     setTrips(t); setCustom(i)
   }, [])
 
@@ -32,13 +30,9 @@ export function App() {
     reload().catch(() => setProblem("This browser isn't letting the app save. Private browsing blocks it. Open it in a regular window.")).finally(() => setReady(true))
     // Ask the phone not to clear boards and photos when space runs low.
     void navigator.storage?.persist?.().catch(() => {})
-    const check = () => void aiStatus().then(setAi)
-    check()
-    window.addEventListener('online', check); window.addEventListener('offline', check)
-    return () => { window.removeEventListener('online', check); window.removeEventListener('offline', check) }
   }, [reload])
 
-  const go = useCallback((v: View) => { setView(v); window.scrollTo(0, 0) }, [])
+  const go = useCallback((v: View) => { setView(v); setNotice(''); window.scrollTo(0, 0) }, [])
 
   const putTrip = useCallback((t: Trip) => {
     setTrips((all) => (all.some((x) => x.id === t.id) ? all.map((x) => (x.id === t.id ? t : x)) : [t, ...all]))
@@ -52,8 +46,8 @@ export function App() {
   const dropItem = useCallback((id: string) => { setCustom((all) => all.filter((x) => x.id !== id)); void db.deleteItem(id) }, [])
 
   const state = useMemo<AppState>(
-    () => ({ trips, custom, library: [...custom, ...CATALOG], ai, go, putTrip, dropTrip, putItem, dropItem, reload }),
-    [trips, custom, ai, go, putTrip, dropTrip, putItem, dropItem, reload],
+    () => ({ trips, custom, library: [...custom, ...CATALOG], go, putTrip, dropTrip, putItem, dropItem, reload }),
+    [trips, custom, go, putTrip, dropTrip, putItem, dropItem, reload],
   )
   if (!ready) return null
   const trip = view.at === 'play' ? trips.find((t) => t.id === view.id) : undefined
@@ -61,6 +55,7 @@ export function App() {
   return (
     <AppContext.Provider value={state}>
       {problem && <p className="problem" role="alert">{problem} <button className="link" onClick={() => setProblem('')}>Dismiss</button></p>}
+      {notice && <p className="notice" role="status">{notice}</p>}
       {view.at === 'setup' ? <Setup />
         : view.at === 'memories' ? <Memories />
         : view.at === 'library' ? <Library />

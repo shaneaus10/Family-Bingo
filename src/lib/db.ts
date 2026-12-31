@@ -2,15 +2,13 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { Item, Trip } from './types'
 
 export interface Photo { id: string; data: string }
-export interface Icon { id: string; data: string }
 
 interface Schema extends DBSchema {
   trips: { key: string; value: Trip }
   items: { key: string; value: Item }
-  icons: { key: string; value: Icon }
   photos: { key: string; value: Photo }
 }
-const STORES = ['trips', 'items', 'icons', 'photos'] as const
+const STORES = ['trips', 'items', 'photos'] as const
 
 let conn: Promise<IDBPDatabase<Schema>> | undefined
 const db = () =>
@@ -30,8 +28,6 @@ export async function deleteTrip(t: Trip) {
 export const loadItems = async () => (await db()).getAll('items')
 export const saveItem = async (i: Item) => { await (await db()).put('items', i) }
 export const deleteItem = async (id: string) => { await (await db()).delete('items', id) }
-export const loadIcons = async () => (await db()).getAll('icons')
-export const saveIcon = async (i: Icon) => { await (await db()).put('icons', i) }
 export const getPhoto = async (id: string) => (await (await db()).get('photos', id))?.data
 export const savePhoto = async (p: Photo) => { await (await db()).put('photos', p) }
 export const deletePhoto = async (id: string) => { await (await db()).delete('photos', id) }

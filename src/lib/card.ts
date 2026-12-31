@@ -108,8 +108,10 @@ export async function renderCard(trip: Trip, marks: boolean): Promise<HTMLCanvas
 
   x.textAlign = 'left'; x.fillStyle = INK; x.font = `500 22px ${SANS}`
   x.fillText('Bonus:', 85, 1053); x.fillRect(85, 1056, x.measureText('Bonus:').width, 1.2)
-  trip.bonus.slice(0, 8).forEach((b, i) => {
-    const l = 88 + Math.floor(i / 2) * 193, t = 1072 + (i % 2) * 48
+  // The paper card has two rows; a longer list from an older board gets a third.
+  const rows = trip.bonus.length > 8 ? 3 : 2
+  trip.bonus.slice(0, 12).forEach((b, i) => {
+    const l = 88 + Math.floor(i / rows) * 193, t = 1072 + (i % rows) * (rows === 3 ? 32 : 48)
     x.strokeStyle = INK; x.lineWidth = 1.8; x.beginPath(); x.roundRect(l, t, 19, 19, 4); x.stroke()
     if (b.name) {
       let f = 22

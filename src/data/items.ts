@@ -51,9 +51,11 @@ const rows: Row[] = [
   ['nest', 'Bird Nest', 'a', 2, 'mfct'],
   ['rainbowtrout', 'Rainbow Trout', 'a', 2, 'mw', { regions: 'RNDCEM', snow: 'avoids' }],
   ['browntrout', 'Brown Trout', 'a', 2, 'mw', { regions: 'RNDCEM', snow: 'avoids' }],
+  ['brooktrout', 'Brook Trout', 'a', 2, 'mw', { regions: 'RNEM', snow: 'avoids' }],
   ['frog', 'Frog', 'a', 2, 'fw', { seasons: 'SU' }],
   ['turtle', 'Turtle', 'a', 2, 'fwd', { seasons: 'SUF', snow: 'avoids' }],
   ['lizard', 'Lizard', 'a', 1, 'd', { seasons: 'SUF', snow: 'avoids' }],
+  ['snake', 'Snake', 'a', 2, 'mfwdc', { seasons: 'SUF', snow: 'avoids' }],
   ['rattlesnake', 'Rattlesnake', 'a', 3, 'd', { seasons: 'SUF', snow: 'avoids' }],
   ['scorpion', 'Scorpion', 'a', 3, 'd', { seasons: 'SUF', regions: 'DC', snow: 'avoids' }],
   ['butterfly', 'Butterfly', 'a', 1, 'mfdct', { seasons: 'SU', snow: 'avoids' }],
@@ -206,6 +208,7 @@ const rows: Row[] = [
 
   // Sky
   ['shootingstar', 'Shooting Star', 's', 3, '*'],
+  ['spacestation', 'Space Station', 's', 2, '*'],
   ['milkyway', 'Milky Way', 's', 2, 'mfd'],
   ['moon', 'Full Moon', 's', 2, '*'],
   ['telescope', 'Constellation', 's', 2, '*'],
@@ -248,7 +251,7 @@ export const ICON_WORDS: Record<string, string> = {
   cow: 'cattle bull calf', wildflowers: 'flower flowers', daisy: 'flower', pinetree: 'tree evergreen spruce fir', snowypine: 'tree christmas evergreen',
   xmaslights: 'christmas holiday lights', snowflake: 'snow', mittens: 'gloves mitten glove scarf', winterhat: 'beanie cap stocking hat', snowshovel: 'shovel shoveling', woodstove: 'fireplace fire stove',
   picnictable: 'picnic lunch table', mesa: 'butte red rock tower cliff', moon: 'night', milkyway: 'stars night galaxy', telescope: 'stars star planet',
-  sunrise: 'sun morning', sundog: 'sunset sun evening', rain: 'cloud storm', lightning: 'storm thunder', lizard: 'gecko', rattlesnake: 'snake', stonebridge: 'bridge',
+  sunrise: 'sun morning', sundog: 'sunset sun evening', rain: 'cloud storm', lightning: 'storm thunder', lizard: 'gecko', rattlesnake: 'snake', brooktrout: 'fish char', spacestation: 'iss satellite astronaut', stonebridge: 'bridge',
   cairn: 'rocks rock stones pile', crystals: 'rock gem quartz geode mineral', heartrock: 'heart love rock', glacier: 'mountain ice', gaspump: 'gas fuel store',
   mailbox: 'mail letter', bike: 'bicycle biker cyclist motorcycle', pawprint: 'paw track print bear', tracks: 'hoof footprint print deer', bigfoot: 'sasquatch yeti foot',
   balloon: 'hot air', cowboyboot: 'cowboy hat', stump: 'axe wood log', treerings: 'wood log', hotspring: 'hot tub steam pool', moss: 'lichen', cave: 'tunnel',

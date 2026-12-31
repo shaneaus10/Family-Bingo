@@ -203,6 +203,18 @@ async function trips({ URL, ctx, page, shot, btn, step, stop, broken, cell, sett
   step('a Moab trip offline gets arches, and past boards can be reused')
 
   await btn('Memories').click(); await page.locator('.photos img').waitFor(); await shot('13-memories', { fullPage: true }); await btn('Home').click()
+
+  // Three made-up trips: the cave was seen on every one, the glacier once.
+  const past = (n, day, extra) => ({ id: `t${n}`, place: `Trip ${n}`, region: null, habitats: [], season: 'summer', snow: false, date: day, createdAt: Date.parse(`${day}T18:00Z`), cells: Array.from({ length: 25 }, (_, i) => ({ itemId: `x${i}`, name: `X${i}`, icon: 'moose', odds: 1, ...(i === 12 && { free: true }) })), bonus: ['Test Cave', ...extra].map((name) => ({ name, foundAt: Date.parse(`${day}T18:00Z`) })) })
+  writeFileSync(`${OUT}/past.json`, JSON.stringify({ app: 'family-bingo', version: 1, items: [], photos: [], trips: [past(1, '2025-05-24', []), past(3, '2026-07-04', []), past(2, '2025-07-04', ['Test Glacier'])] }))
+  await btn('Settings').click(); const [pick] = await Promise.all([page.waitForEvent('filechooser'), btn('Restore a backup').click()]); await pick.setFiles(`${OUT}/past.json`)
+  await page.getByText('Restored 3 boards.').waitFor(); await btn('Home').click(); await btn('Memories').click()
+  const cave = page.locator('.rares > li', { hasText: 'Test Cave' }), seen = cave.locator('ol li')
+  assert.equal(await cave.count(), 1); assert.match(await cave.locator('summary').innerText(), /x3[\s\S]*Trip 3, Jul 4, 2026/); assert.equal(await seen.first().isVisible(), false)
+  await cave.locator('summary').click()
+  assert.deepEqual((await seen.allInnerTexts()).map((t) => t.replace(/\s+/g, ' ')), ['Jul 4, 2026 Trip 3', 'Jul 4, 2025 Trip 2', 'May 24, 2025 Trip 1'])
+  assert.equal(await page.locator('.rares > li', { hasText: 'Test Glacier' }).locator('details').count(), 0)
+  step('repeat rare sightings share one line that opens to every date')
 }
 
 async function keeping({ URL, ctx, page, shot, btn, step, start, stop, publish, boards, broken }) {

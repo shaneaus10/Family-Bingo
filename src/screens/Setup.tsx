@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import type { Bonus, Conditions, Habitat, Item, Region, Season, Trip } from '../lib/types'
+import type { Bonus, Conditions, Habitat, Item, Mix, Region, Season, Trip } from '../lib/types'
 import { useApp } from '../lib/context'
 import { HABITATS, PLACES, REGIONS } from '../data/places'
 import {
@@ -8,6 +8,11 @@ import {
 import { Ink, TopBar } from '../components/ui'
 import { NewSquare } from '../components/NewSquare'
 
+const MIXES: { id: Mix; label: string; hint: string }[] = [
+  { id: 'easy', label: 'Easy', hint: "Mostly things you'll likely see. Good for little ones or a short trip." },
+  { id: 'balanced', label: 'Balanced', hint: 'Plenty of likely finds, some harder ones and a few rare.' },
+  { id: 'tricky', label: 'Tricky', hint: 'More things to hunt for, and more that are rare.' },
+]
 type Step = 'where' | 'reuse' | 'squares'
 
 export function Setup() {
@@ -23,6 +28,7 @@ export function Setup() {
   const [regionSet, setRegion] = useState<Region | '' | null>(null)
   const [seasonSet, setSeason] = useState<Season | null>(null)
   const [snowSet, setSnow] = useState<boolean | null>(null)
+  const [mixSet, setMix] = useState<Mix | null>(null)
 
   const before = trips.find((t) => norm(t.place) === norm(place))
   const known = findPlace(place)
@@ -30,6 +36,7 @@ export function Setup() {
   const region = regionSet !== null ? regionSet || null : before?.region ?? known?.region ?? null
   const season = seasonSet ?? seasonOf(date)
   const snow = snowSet ?? likelySnow(date, known, habitats)
+  const mix = mixSet ?? before?.mix ?? 'balanced'
   const c: Conditions = { place: place.trim(), habitats, region, season, snow }
 
   // Squares
@@ -48,7 +55,7 @@ export function Setup() {
   const choosePlace = (p: string) => { setPlace(p); setHabitats(null); setRegion(null); setSnow(null) }
 
   const openSquares = (keep: Item[]) => {
-    const chosen = balancedPick(library, c, keep)
+    const chosen = balancedPick(library, c, keep, mix)
     const ids = new Set(chosen.map((i) => i.id))
     setPicked(chosen)
     setBench(rank(library.filter((i) => fits(i, c) && !ids.has(i.id)), c))
@@ -64,7 +71,7 @@ export function Setup() {
   }
 
   const create = () => {
-    const trip: Trip = { ...c, id: newId(), date, createdAt: Date.now(), cells: layout(picked.map(toCell)), bonus: bonus.map((b) => ({ name: b.name.trim() })) }
+    const trip: Trip = { ...c, id: newId(), date, createdAt: Date.now(), mix, cells: layout(picked.map(toCell)), bonus: bonus.map((b) => ({ name: b.name.trim() })) }
     putTrip(trip); go({ at: 'play', id: trip.id, fresh: true })
   }
 
@@ -101,6 +108,10 @@ export function Setup() {
           </fieldset>
           <fieldset><legend>Snow on the ground?</legend>
             <div className="seg"><button type="button" aria-pressed={snow} onClick={() => setSnow(true)}>Yes</button><button type="button" aria-pressed={!snow} onClick={() => setSnow(false)}>No</button></div>
+          </fieldset>
+          <fieldset><legend>How hard should it be?</legend>
+            <div className="seg">{MIXES.map((m) => <button type="button" key={m.id} aria-pressed={mix === m.id} onClick={() => setMix(m.id)}>{m.label}</button>)}</div>
+            <p className="quiet hintline">{MIXES.find((m) => m.id === mix)!.hint}</p>
           </fieldset>
           <button className="btn big" disabled={!ready}>Next</button>
           {c.place && !habitats.length && <p className="note">Choose at least one kind of place to get suggestions.</p>}

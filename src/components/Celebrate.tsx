@@ -78,7 +78,8 @@ export function Celebrate({ what, icons, onDone }: { what: Celebration; icons: s
           <>
             <span className="script">{type === 'blackout' ? 'You found them all!' : what.type === 'bingo' && what.lines > 1 ? ['', '', 'Double', 'Triple', 'Quadruple'][what.lines] ?? 'Super' : 'You got a'}</span>
             <img className="word" src={bingoUrl} alt="Bingo!" />
-            {type === 'blackout' && <strong>Every square circled</strong>}
+            <strong>{what.type === 'blackout' ? 'Every square circled' : what.total > 1 ? `${what.total} bingos so far` : 'Your first bingo!'}</strong>
+            {what.type === 'bingo' && <span className="togo">{what.left} more to fill the board</span>}
           </>
         )}
       </span>

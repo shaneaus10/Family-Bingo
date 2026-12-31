@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Item, Trip } from './lib/types'
 import * as db from './lib/db'
-import { CATALOG } from './lib/game'
+import { buildLibrary } from './lib/game'
 import { refreshResult } from './lib/update'
 import { AppContext, type AppState } from './lib/context'
 import { Home } from './screens/Home'
@@ -16,14 +16,14 @@ export type View = { at: 'home' | 'setup' | 'memories' | 'library' | 'settings' 
 export function App() {
   const [view, setView] = useState<View>({ at: 'home' })
   const [trips, setTrips] = useState<Trip[]>([])
-  const [custom, setCustom] = useState<Item[]>([])
+  const [stored, setStored] = useState<Item[]>([])
   const [ready, setReady] = useState(false)
   const [problem, setProblem] = useState('')
   const [notice, setNotice] = useState(refreshResult)
 
   const reload = useCallback(async () => {
     const [t, i] = await Promise.all([db.loadTrips(), db.loadItems()])
-    setTrips(t); setCustom(i)
+    setTrips(t); setStored(i)
   }, [])
 
   useEffect(() => {
@@ -40,14 +40,14 @@ export function App() {
   }, [])
   const dropTrip = useCallback((t: Trip) => { setTrips((all) => all.filter((x) => x.id !== t.id)); void db.deleteTrip(t) }, [])
   const putItem = useCallback((i: Item) => {
-    setCustom((all) => [...all.filter((x) => x.id !== i.id), i])
+    setStored((all) => [...all.filter((x) => x.id !== i.id), i])
     db.saveItem(i).catch(() => setProblem("That square couldn't be saved. The phone may be out of space."))
   }, [])
-  const dropItem = useCallback((id: string) => { setCustom((all) => all.filter((x) => x.id !== id)); void db.deleteItem(id) }, [])
+  const dropItem = useCallback((id: string) => { setStored((all) => all.filter((x) => x.id !== id)); void db.deleteItem(id) }, [])
 
   const state = useMemo<AppState>(
-    () => ({ trips, custom, library: [...custom, ...CATALOG], go, putTrip, dropTrip, putItem, dropItem, reload }),
-    [trips, custom, go, putTrip, dropTrip, putItem, dropItem, reload],
+    () => ({ trips, custom: stored.filter((i) => i.custom), library: buildLibrary(stored), go, putTrip, dropTrip, putItem, dropItem, reload }),
+    [trips, stored, go, putTrip, dropTrip, putItem, dropItem, reload],
   )
   if (!ready) return null
   const trip = view.at === 'play' ? trips.find((t) => t.id === view.id) : undefined

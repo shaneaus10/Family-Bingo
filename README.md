@@ -4,10 +4,11 @@ A scavenger hunt bingo board for every family trip, drawn like our printed cards
 
 ## What it does
 
-- **Set up a trip**: pick the place and date. The app suggests 24 squares that suit the season, the landscape and whether there's snow, plus a bonus list. Swap anything, or add your own.
+- **Set up a trip**: pick the place and date. The app suggests 24 squares that suit the season, the landscape and whether there's snow, plus a bonus list. Choose easy, balanced or tricky. Swap anything, or add your own.
 - **Play**: tap a square to circle it, tap it again to erase it or add a photo. Every line of five is a bingo, play carries on, and a full board gets the big finale. Rare finds get their own celebration.
 - **Come back**: reuse any past board, shuffled, or keep only the squares that fit the new trip.
-- **Print** the card on Letter paper, blank or with your circles.
+- **Print** the card on Letter paper, blank or with your circles, or up to four different cards at once.
+- **Our squares**: change when any square is suggested and how easy it is to find, or leave it off new boards.
 - **Memories**: photos, rare sightings and totals across every trip.
 
 Boards, photos and custom squares are stored only on the device. Use Settings, Backup to copy them elsewhere.

@@ -1,6 +1,7 @@
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
-  balancedPick, bonusPick, CATALOG, celebrationsFor, completedLines, findPlace, fits, FREE, itemsFromTrip, layout, likelySnow, reshuffle, seasonOf, SQUARES, toCell,
+  balancedPick, bonusPick, buildLibrary, CATALOG, celebrationsFor, completedLines, findPlace, fits, FREE, itemsFromTrip, layout, likelySnow, reshuffle, seasonOf, SQUARES, toCell,
 } from '../src/lib/game'
 import type { Cell, Conditions, Trip } from '../src/lib/types'
 import { PLACES } from '../src/data/places'
@@ -43,6 +44,31 @@ describe('suggestions', () => {
       expect(bonusPick(c, []).length, where).toBe(8)
     }
   })
+  it('makes easy boards easier and tricky ones harder, everywhere', () => {
+    const score = (c: Conditions, m: 'easy' | 'balanced' | 'tricky') => {
+      const got = balancedPick(CATALOG, c, [], m)
+      expect(new Set(got.map((i) => i.id)).size, `${c.place} ${m}`).toBe(SQUARES)
+      return got.reduce((n, i) => n + i.odds, 0)
+    }
+    for (const p of PLACES) for (const m of ['01', '07']) {
+      const c = at(p.name, `2026-${m}-15`)
+      expect(score(c, 'easy'), p.name).toBeLessThan(score(c, 'balanced'))
+      expect(score(c, 'balanced'), p.name).toBeLessThan(score(c, 'tricky'))
+    }
+  })
+  it("respects the family's changes to a built-in square", () => {
+    const moose = CATALOG.find((i) => i.id === 'moose')!, winter = at('Lake City', '2026-12-31')
+    const lib = (patch: object) => buildLibrary([{ ...moose, name: 'Old name', ...patch }])
+    const find = (l: typeof CATALOG) => l.filter((i) => i.id === 'moose')
+    expect(find(lib({ odds: 1 }))).toMatchObject([{ name: 'Moose', odds: 1 }])
+    expect(lib({}).length).toBe(CATALOG.length)
+    expect(fits(find(lib({ off: true }))[0], winter)).toBe(false)
+    expect(fits(find(lib({ seasons: ['summer'] }))[0], winter)).toBe(false)
+    expect(find(buildLibrary([]))[0]).toEqual(moose)
+  })
+  it('has a drawing on file for every square', () => {
+    for (const i of CATALOG) expect(existsSync(`public/icons/${i.icon}.webp`), i.name).toBe(true)
+  })
   it('knows a place by its fuller name but does not guess', () => {
     expect(findPlace('lake city, colorado')?.name).toBe('Lake City')
     expect(findPlace('Lake')).toBeUndefined()
@@ -63,12 +89,12 @@ describe('winning', () => {
   })
   it('celebrates only the newly finished lines', () => {
     const one = mark(board(), 0, 1, 2, 3, 4), before = mark(one, 5, 6, 7, 8), after = mark(before, 9)
-    expect(celebrationsFor(before, after, 9)).toEqual([{ type: 'bingo', lines: 1 }])
+    expect(celebrationsFor(before, after, 9)).toEqual([{ type: 'bingo', lines: 1, total: 2, left: 14 }])
     expect(celebrationsFor(one, mark(one, 7), 7)).toEqual([])
   })
   it('celebrates two lines finished at once', () => {
     const before = mark(board(), 1, 2, 3, 4, 5, 10, 15, 20)
-    expect(celebrationsFor(before, mark(before, 0), 0)).toEqual([{ type: 'bingo', lines: 2 }])
+    expect(celebrationsFor(before, mark(before, 0), 0)).toEqual([{ type: 'bingo', lines: 2, total: 2, left: 15 }])
   })
   it('plays a rare sighting before the bingo, and only the finale on a blackout', () => {
     const before = mark(board(), 0, 1, 2, 3).map((c, i) => (i === 4 ? { ...c, odds: 3 as const } : c))

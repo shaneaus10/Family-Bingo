@@ -1,4 +1,4 @@
-import type { Bonus, Cell, Conditions, Item, Odds, Season, Trip } from './types'
+import type { Bonus, Cell, Conditions, Item, Mix, Odds, Season, Trip } from './types'
 import { CATALOG } from '../data/items'
 import { PLACES, type Place } from '../data/places'
 
@@ -20,7 +20,7 @@ export const foundCount = (cells: Cell[]) => cells.filter((c) => c.foundAt).leng
 
 export type Celebration =
   | { type: 'rare'; name: string; icon: string }
-  | { type: 'bingo'; lines: number }
+  | { type: 'bingo'; lines: number; total: number; left: number }
   | { type: 'blackout' }
 
 /** What one newly circled square earns, in the order it should play. */
@@ -29,8 +29,8 @@ export function celebrationsFor(before: Cell[], after: Cell[], index: number): C
   const out: Celebration[] = []
   const cell = after[index]
   if (cell.odds === 3) out.push({ type: 'rare', name: cell.name, icon: cell.icon })
-  const won = completedLines(after).length - completedLines(before).length
-  if (won > 0) out.push({ type: 'bingo', lines: won })
+  const total = completedLines(after).length, lines = total - completedLines(before).length
+  if (lines > 0) out.push({ type: 'bingo', lines, total, left: SQUARES - foundCount(after) })
   return out
 }
 
@@ -77,6 +77,7 @@ export function likelySnow(date: string, place: Place | undefined, habitats: str
 }
 
 export function fits(i: Item, c: Conditions): boolean {
+  if (i.off) return false
   if (i.madeFor && norm(i.madeFor) !== norm(c.place)) return false
   return (
     (!i.habitats.length || i.habitats.some((h) => c.habitats.includes(h))) &&
@@ -102,13 +103,27 @@ export function rank(pool: Item[], c: Conditions, rnd = Math.random): Item[] {
   return pool.map((i) => ({ i, k: Math.pow(rnd(), 1 / weight(i, c)) })).sort((a, b) => b.k - a.k).map((x) => x.i)
 }
 
-const TARGET: Record<Odds, number> = { 1: 14, 2: 7, 3: 3 }
+const TARGETS: Record<Mix, Record<Odds, number>> = {
+  easy: { 1: 18, 2: 5, 3: 1 },
+  balanced: { 1: 14, 2: 7, 3: 3 },
+  tricky: { 1: 8, 2: 10, 3: 6 },
+}
 const MIN_ANIMALS = 7
 const MAX_ANIMALS = 11
 const ANIMAL_TARGET: Record<Odds, number> = { 1: 3, 2: 3, 3: 1 }
 
-/** Fill up to 24 squares: mostly likely finds, some harder ones, a few rare. */
-export function balancedPick(pool: Item[], c: Conditions, keep: Item[] = [], rnd = Math.random): Item[] {
+/** The family's own changes to built-in squares, laid over the catalog so app updates still come through. */
+export function buildLibrary(stored: Item[]): Item[] {
+  const mine = new Map(stored.filter((i) => !i.custom).map((i) => [i.id, i]))
+  return [...stored.filter((i) => i.custom), ...CATALOG.map((i) => {
+    const m = mine.get(i.id)
+    return m ? { ...i, odds: m.odds, seasons: m.seasons, off: m.off } : i
+  })]
+}
+
+/** Fill up to 24 squares with the chosen mix of likely, harder and rare finds. */
+export function balancedPick(pool: Item[], c: Conditions, keep: Item[] = [], mix: Mix = 'balanced', rnd = Math.random): Item[] {
+  const TARGET = TARGETS[mix]
   const out = [...keep].slice(0, SQUARES)
   const taken = new Set(out.flatMap((i) => [i.id, norm(i.name)]))
   const candidates = rank(pool.filter((i) => fits(i, c) && !taken.has(i.id) && !taken.has(norm(i.name))), c, rnd)
@@ -125,8 +140,8 @@ export function balancedPick(pool: Item[], c: Conditions, keep: Item[] = [], rnd
       if (out.length >= SQUARES || count(o) >= TARGET[o]) break
       if (i.odds === o && !(i.kind === 'animal' && animals() >= MAX_ANIMALS)) add(i)
     }
-  // Small pools: fill whatever is left, easiest first.
-  for (const i of [...candidates].sort((a, b) => a.odds - b.odds)) {
+  // Small pools: fill whatever is left, easiest first unless they asked for a challenge.
+  for (const i of [...candidates].sort((a, b) => (mix === 'tricky' ? b.odds - a.odds : a.odds - b.odds))) {
     if (out.length >= SQUARES) break
     add(i)
   }

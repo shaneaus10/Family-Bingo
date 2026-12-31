@@ -122,15 +122,19 @@ export async function renderCard(trip: Trip, marks: boolean): Promise<HTMLCanvas
 }
 
 export const toBlob = (c: HTMLCanvasElement) =>
-  new Promise<Blob>((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error('Could not make the card image.'))), 'image/png'))
+  new Promise<Blob>((ok, bad) => c.toBlob((b) => {
+    c.width = c.height = 0 // iPhones run out of canvas memory if several big cards are kept around
+    if (b) ok(b); else bad(new Error('Could not make the card image.'))
+  }, 'image/png'))
 
 /** Share sheet on a phone (Print, Save Image, AirDrop…), plain download elsewhere. */
-export async function shareFile(blob: Blob, name: string) {
-  const file = new File([blob], name, { type: blob.type })
-  if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return } catch (e) { if ((e as Error).name === 'AbortError') return }
+export async function shareFiles(files: File[]) {
+  if (navigator.canShare?.({ files })) {
+    try { await navigator.share({ files }); return } catch (e) { if ((e as Error).name === 'AbortError') return }
   }
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob); a.download = name; a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 30_000)
+  for (const f of files) {
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(f); a.download = f.name; a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 30_000)
+  }
 }

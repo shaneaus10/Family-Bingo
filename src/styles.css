@@ -96,6 +96,7 @@ select { background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50
 .seg { display: flex; border: 1.5px solid var(--ink); border-radius: 10px; overflow: hidden; background: var(--lift); }
 .seg button { flex: 1; min-height: 44px; padding: 4px 6px; }
 .seg button + button { border-left: 1.5px solid var(--ink); }
+.seg [aria-pressed='true'] + [aria-pressed='true'] { border-left-color: var(--paper); }
 .seg button:focus-visible { outline-offset: -4px; }
 [aria-pressed='true']:is(.seg button, .chips button) { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .habitats { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 8px; }
@@ -133,6 +134,9 @@ select { background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50
 .picks.chosen button { background: var(--lift); border-color: var(--quiet); }
 .picks .empty { border-style: dashed; min-height: 98px; }
 .picks button:disabled { opacity: .5; }
+.picks .left > :not(em) { opacity: .35; }
+.find { margin-top: 16px; }
+.hintline { margin-top: 6px; }
 .picks em { position: absolute; top: 3px; left: 4px; font-style: normal; font-size: 12px; font-weight: 800; color: var(--red); background: var(--lift); padding: 0 3px; border-radius: 3px; }
 .picks u { position: absolute; top: 1px; right: 5px; text-decoration: none; font-size: 18px; line-height: 1; color: var(--quiet); }
 .squares { padding-bottom: calc(env(safe-area-inset-bottom) + 110px); }
@@ -160,6 +164,8 @@ select { background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50
 .photo { max-width: 100%; max-height: 46dvh; border: 8px solid #fff; box-shadow: 0 2px 10px rgb(0 0 0 / .25); transform: rotate(-1deg); }
 .preview { display: grid; place-items: center; min-height: 200px; }
 .preview img { width: min(100%, 38dvh); box-shadow: 0 1px 8px rgb(0 0 0 / .25); }
+.preview.many { grid-template-columns: 1fr 1fr; gap: 12px; }
+.preview.many img { width: 100%; }
 .printonly { display: none; }
 
 /* Memories */
@@ -179,6 +185,7 @@ select { background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50
 .burst .script { font-size: clamp(44px, 13vw, 78px); line-height: 1.1; }
 .burst .word { width: 100%; animation: wiggle .5s .6s ease-in-out 4 alternate; }
 .burst strong { font-size: 28px; font-weight: 800; }
+.burst .togo { font-size: 20px; }
 .burst .star { width: 64vw; max-width: 300px; height: 30vh; }
 .rare .burst .star { animation: wiggle .5s .5s ease-in-out 4 alternate; }
 .parade { position: absolute; bottom: 9vh; left: 0; width: 100%; height: 30vh; }
@@ -201,5 +208,7 @@ select { background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50
   @page { size: letter portrait; margin: 0; }
   html, body { background: #fff; overflow: visible !important; }
   body > *:not(.printonly) { display: none !important; }
-  .printonly { display: block; width: 100vw; max-height: 100vh; object-fit: contain; }
+  .printonly { display: block; }
+  .printonly img { display: block; width: 100vw; max-height: 100vh; object-fit: contain; break-after: page; }
+  .printonly img:last-child { break-after: auto; }
 }

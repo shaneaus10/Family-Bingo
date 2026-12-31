@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useApp } from '../lib/context'
 import { exportBackup, importBackup } from '../lib/db'
-import { shareFile } from '../lib/card'
+import { shareFiles } from '../lib/card'
 import { today } from '../lib/game'
 import { BUILD, refreshApp } from '../lib/update'
 import { isMuted, setMuted } from '../lib/sound'
@@ -45,7 +45,7 @@ export function Settings() {
       <section className="stack">
         <h2>Backup</h2>
         <p>Your boards, squares and photos live only on this device. Save a backup after a trip, or use one to move to a new phone.</p>
-        <button className="btn quietbtn" onClick={async () => { setError(''); try { await shareFile(await exportBackup(), `family-bingo-${today()}.json`) } catch { setError("The backup couldn't be made.") } }}>Save a backup</button>
+        <button className="btn quietbtn" onClick={async () => { setError(''); try { await shareFiles([new File([await exportBackup()], `family-bingo-${today()}.json`, { type: 'application/json' })]) } catch { setError("The backup couldn't be made.") } }}>Save a backup</button>
         <button className="btn quietbtn" onClick={() => file.current?.click()}>Restore a backup</button>
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { void restore(e.target.files?.[0]); e.target.value = '' }} />
         {msg && <p className="note" role="status">{msg}</p>}{error && <p className="error" role="alert">{error}</p>}

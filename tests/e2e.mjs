@@ -215,6 +215,13 @@ async function trips({ URL, ctx, page, shot, btn, step, stop, broken, cell, sett
   assert.deepEqual((await seen.allInnerTexts()).map((t) => t.replace(/\s+/g, ' ')), ['Jul 4, 2026 Trip 3', 'Jul 4, 2025 Trip 2', 'May 24, 2025 Trip 1'])
   assert.equal(await page.locator('.rares > li', { hasText: 'Test Glacier' }).locator('details').count(), 0)
   step('repeat rare sightings share one line that opens to every date')
+  await btn('Home').click()
+  const top = async (l) => (await l.boundingBox()).y
+  const earlier = page.locator('.past li button').first()
+  assert.ok(await top(btn('Settings')) < await top(page.locator('.past summary')))
+  assert.equal(await earlier.isVisible(), false); await page.locator('.past summary').click()
+  await earlier.click(); await page.locator('.cell').first().waitFor(); await btn('Home').click()
+  step('past boards sit under the menu and open when tapped')
 }
 
 async function keeping({ URL, ctx, page, shot, btn, step, start, stop, publish, boards, broken }) {

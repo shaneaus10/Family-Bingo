@@ -27,21 +27,21 @@ export function Home() {
       )}
       <button className="btn big" onClick={() => go({ at: 'setup' })}>{latest ? 'Start a new board' : 'Make your first board'}</button>
 
-      {past.length > 0 && (
-        <section>
-          <h2>Past boards</h2>
-          <ul className="list">
-            {past.map((t) => (
-              <li key={t.id}><button onClick={() => go({ at: 'play', id: t.id })}><MiniBoard trip={t} /><span><b>{t.place}</b><span className="quiet">{tripLabel(t)}. {progress(t)}</span></span></button></li>
-            ))}
-          </ul>
-        </section>
-      )}
       <nav className="tiles">
         <button onClick={() => go({ at: 'memories' })}><Ink icon="binoculars" />Memories</button>
         <button onClick={() => go({ at: 'library' })}><Ink icon="feather" />Our squares</button>
         <button onClick={() => go({ at: 'settings' })}><Ink icon="compass" />Settings</button>
       </nav>
+      {past.length > 0 && (
+        <details className="past">
+          <summary><h2>Past boards</h2><span className="quiet">{past.length}</span></summary>
+          <ul className="list">
+            {past.map((t) => (
+              <li key={t.id}><button onClick={() => go({ at: 'play', id: t.id })}><MiniBoard trip={t} /><span><b>{t.place}</b><span className="quiet">{tripLabel(t)}. {progress(t)}</span></span></button></li>
+            ))}
+          </ul>
+        </details>
+      )}
     </main>
   )
 }
